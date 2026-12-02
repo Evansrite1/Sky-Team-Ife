@@ -219,8 +219,8 @@ begin
   select * into v_me from profiles where id = auth.uid();
   if v_me.id is null then raise exception 'Sign in first.'; end if;
   if v_me.role::text <> 'pending' then raise exception 'This account is already in.'; end if;
-  if p_rank not in ('Senior Manager', 'Executive Manager', 'Director', 'Emerald Director') then
-    raise exception 'This link is for Senior Managers and above. If you are below Senior Manager, ask your office to add you to its distributor list.';
+  if p_rank not in ('Senior Manager', 'Team Leader', 'Executive Manager', 'Director', 'Emerald Director') then
+    raise exception 'This link is for Senior Managers, Team Leaders and above. If you are below Senior Manager, ask your office to add you to its distributor list.';
   end if;
   if coalesce(trim(p_name), '') = '' then raise exception 'Your name is needed.'; end if;
   select o.* into v_off from offices o join office_join_codes c on c.office_id = o.id

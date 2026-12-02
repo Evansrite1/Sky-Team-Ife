@@ -692,7 +692,7 @@
     save(k) { try { sessionStorage.setItem('sti-join', k); } catch (e) { /* ignore */ } },
     clear() { try { sessionStorage.removeItem('sti-join'); } catch (e) { /* ignore */ } }
   };
-  const KIND_LABEL = { office: 'an office', leader: 'a director', manager: 'a senior manager' };
+  const KIND_LABEL = { office: 'an office', leader: 'a director', manager: 'a senior manager or team leader' };
 
   function renderAuth(which) {
     const r = $('#root');
@@ -711,7 +711,7 @@
         + '<span class="pick-ic">' + ico('crown', 19) + '</span><span class="pick-t">A director</span>'
         + '<span class="pick-d">You oversee zones. You see every office and run the Wednesday evaluation.</span></button>'
         + '<button type="button" class="pick-o ' + (k === 'manager' ? 'on' : '') + '" data-act="pick" data-v="manager">'
-        + '<span class="pick-ic">' + ico('users', 19) + '</span><span class="pick-t">A senior manager</span>'
+        + '<span class="pick-ic">' + ico('users', 19) + '</span><span class="pick-t">A senior manager or team leader</span>'
         + '<span class="pick-d">You belong to an office. Pick it, and that office lets you in.</span></button>'
         + '</div>'
         + '<div class="auth-alt">Already have an account? <a href="#/login">Sign in</a></div>');
@@ -820,7 +820,7 @@
         }).join('')
         : '<option value="">No offices exist yet</option>') + '</select></div>'
       + '<div class="field"><label for="ob-rank">Your rank</label><select class="select" id="ob-rank">'
-      + ['Senior Manager', 'Executive Manager'].map(r => '<option' + (me.req_rank === r ? ' selected' : '') + '>' + r + '</option>').join('')
+      + ['Senior Manager', 'Team Leader', 'Executive Manager'].map(r => '<option' + (me.req_rank === r ? ' selected' : '') + '>' + r + '</option>').join('')
       + '</select></div>'
       + '<div class="field"><label for="ob-sponsor">Your sponsor\'s name</label>'
       + '<input class="input" id="ob-sponsor" autocomplete="off" value="' + esc(me.sponsor_name || '') + '"></div>';
@@ -981,7 +981,7 @@
       + '<span class="pick-ic">' + ico('crown', 19) + '</span><span class="pick-t">A director</span>'
       + '<span class="pick-d">Sees every office, runs the Wednesday evaluation.</span></button>'
       + '<button type="button" class="pick-o" data-act="ob-switch-to" data-v="manager">'
-      + '<span class="pick-ic">' + ico('users', 19) + '</span><span class="pick-t">A senior manager</span>'
+      + '<span class="pick-ic">' + ico('users', 19) + '</span><span class="pick-t">A senior manager or team leader</span>'
       + '<span class="pick-d">Belongs to an office. That office lets you in.</span></button>'
       + '</div>',
       '<button class="btn btn-g" data-act="modal-close">Cancel</button>');
@@ -1836,7 +1836,7 @@
     const names = info.names || [];
     r.innerHTML = authShell(
       '<h1 class="auth-h">Join ' + esc(info.office) + '</h1>'
-      + '<p class="auth-s">' + esc(info.zone || '') + '. For Senior Managers and above. You will work inside this office.</p>'
+      + '<p class="auth-s">' + esc(info.zone || '') + '. For Senior Managers, Team Leaders and above. You will work inside this office.</p>'
       + '<form id="join-form">'
       + '<div class="field"><label for="jn-name">Your name</label><input class="input" id="jn-name" required autocomplete="name"></div>'
       + '<div class="field"><label for="jn-sponsor">Your sponsor\'s name</label><input class="input" id="jn-sponsor" autocomplete="off"></div>'
@@ -1846,7 +1846,7 @@
         + '<div class="field"><label for="jn-pass">Password</label>'
         + '<input class="input" id="jn-pass" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></div>')
       + '<div class="field"><label for="jn-rank">Your rank</label><select class="select" id="jn-rank">'
-      + '<option>Senior Manager</option><option>Executive Manager</option><option>Director</option><option>Emerald Director</option>'
+      + '<option>Senior Manager</option><option>Team Leader</option><option>Executive Manager</option><option>Director</option><option>Emerald Director</option>'
       + '<option value="Distributor">Distributor (below Senior Manager)</option></select></div>'
       + (names.length ? '<div class="field"><label for="jn-pick">Already on your office list? Pick yourself (optional)</label>'
         + '<select class="select" id="jn-pick" data-act="jn-pick"><option value="">No, I will type my details</option>'
@@ -2006,9 +2006,31 @@
       const r = await A.member.applyDirector();
       busy(el, false);
       if (!r.ok) return toast(r.error, 'no');
-      toast('You are a Director now.');
+      toast('Sent. A Director of your zone has to accept you.');
       await boot(true);
-      go('#/dashboard');
+      route();
+    } catch (err) { busy(el, false); toast(err.message, 'no'); }
+  };
+  /* Change your own status: Senior Manager, Team Leader or Executive Manager. */
+  ACT['save-rank'] = async (el) => {
+    busy(el, true, 'Saving…');
+    try {
+      const r = await A.member.setRank(val('#my-rank'));
+      busy(el, false);
+      if (!r.ok) return toast(r.error, 'no');
+      toast('You are now a ' + r.rank + '.');
+      await boot(true);
+      route();
+    } catch (err) { busy(el, false); toast(err.message, 'no'); }
+  };
+  ACT['cancel-director'] = async (el) => {
+    busy(el, true, '…');
+    try {
+      const r = await A.member.cancelDirector();
+      busy(el, false);
+      if (!r.ok) return toast(r.error, 'no');
+      toast('Request cancelled.');
+      await boot(true);
       route();
     } catch (err) { busy(el, false); toast(err.message, 'no'); }
   };
@@ -2018,7 +2040,7 @@
       const r = await A.member.reviewApplication(el.dataset.id, approve);
       busy(el, false);
       if (!r.ok) return toast(r.error, 'no');
-      toast(approve ? 'Approved. They are now a Director of the same zone.' : 'Declined.');
+      toast(approve ? 'Accepted. They are now a Director of the same zone.' : 'Declined.');
       route();
     } catch (err) { busy(el, false); toast(err.message, 'no'); }
   };

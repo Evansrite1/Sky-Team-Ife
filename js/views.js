@@ -11,8 +11,8 @@
 
   const S = () => window.APP.state;
   const LEADER = ['Director', 'Emerald Director'];
-  const SM_PLUS = ['Senior Manager', 'Executive Manager', 'Director', 'Emerald Director'];
-  const STATUSES = ['Distributor', 'Senior Manager', 'Executive Manager', 'Director', 'Emerald Director'];
+  const SM_PLUS = ['Senior Manager', 'Team Leader', 'Executive Manager', 'Director', 'Emerald Director'];
+  const STATUSES = ['Distributor', 'Senior Manager', 'Team Leader', 'Executive Manager', 'Director', 'Emerald Director'];
 
   /* ------------------------------------------------------- aggregation */
   const sumBy = (arr, f) => arr.reduce((a, r) => a + (Number(f(r)) || 0), 0);
@@ -192,7 +192,8 @@
       title: 'Dashboard', picker: 'week',
       crumbs: esc(U.weekLabel(ws)) + (U.weekClosed(ws) ? '' : ' · ' + U.weekClosesLabel(ws)),
       html:
-        (!A.store.centers.length ? note('gold', 'info',
+        (await directorRequestsCard())
+        + (!A.store.centers.length ? note('gold', 'info',
           A.isSuper()
             ? '<b>No zones yet.</b> Create your first zone under <a href="' + link('admin') + '" style="text-decoration:underline">Zones &amp; admins</a>, then send your offices the site address so they can ask to join.'
             : '<b>No zones yet.</b> Ask the Super Admin to create one, then send your offices the site address so they can ask to join.') + '<div style="height:18px"></div>' : '')
@@ -1688,6 +1689,22 @@
   }
 
   /* A Director's home, in four parts: today, what needs them, the week, and everywhere they can go. */
+  /* Senior Managers and Team Leaders asking to become Directors. Only the
+     requests this person may decide come back (their zone). */
+  async function directorRequestsCard() {
+    let list = [];
+    try { list = await A.member.directorRequests(); } catch (e) { return ''; }
+    if (!list.length) return '';
+    return '<div class="card"><div class="card-h"><div><div class="card-t">Asking to become a Director · ' + list.length + '</div>'
+      + '<div class="card-s">They are Senior Managers or Team Leaders in your zone. Nothing changes for them until a Director accepts.</div></div></div>'
+      + table([{ label: 'Name' }, { label: 'Office' }, { label: '' }],
+        list.map(p => '<tr><td class="nm">' + esc(p.name) + '<div class="sub">' + esc(p.rank || '') + (p.phone ? ' · ' + esc(p.phone) : '') + '</div></td>'
+          + '<td>' + esc(p.office || '-') + '<div class="sub">' + esc(p.zone || '') + '</div></td>'
+          + '<td style="white-space:nowrap"><button class="btn btn-sm btn-g" data-act="app-decline" data-id="' + p.id + '">Decline</button> '
+          + '<button class="btn btn-sm btn-a" data-act="app-approve" data-id="' + p.id + '">' + ico('check', 13) + 'Accept</button></td></tr>'), { empty: '' })
+      + '</div><div style="height:16px"></div>';
+  }
+
   async function directorDash() {
     const me = A.store.me;
     const ws = S().week;
@@ -1773,7 +1790,8 @@
         + '<div class="card-h" style="margin:0"><div><div class="card-t">' + ico('alert', 18) + ' ' + open + ' issue' + (open === 1 ? '' : 's') + ' waiting for your solution</div>'
         + '<div class="card-s">Tap to answer them. The office sees your answer straight away.</div></div></div></a>' + gap + needs;
     }
-    const needsHtml = needs ? sec('Needs you') + needs : '';
+    const reqs = await directorRequestsCard();
+    const needsHtml = (reqs || needs) ? sec('Needs you') + reqs + needs : '';
 
     /* Everywhere a Director can go. */
     const tile = (page, icon, title, sub) => '<a class="card" href="' + link(page) + '" style="display:block;text-decoration:none;color:inherit">'
@@ -2077,10 +2095,23 @@
       check = note('info', 'calendar', '<b>Next check-in: Wednesday.</b> The Senior Manager Training. Your Director gives you the code that day.');
     }
 
-    const stepUp = '<div class="card" style="margin-top:16px"><div class="card-h"><div><div class="card-t">Step up</div>'
-      + '<div class="card-s">Ready to lead? Become a Director. It takes effect straight away, and you leave the office team.</div></div></div>'
-      + '<button class="btn btn-a" data-act="apply-director">' + ico('crown', 15) + 'Become a Director</button>'
-      + '</div>';
+    const RANKS = ['Senior Manager', 'Team Leader', 'Executive Manager'];
+    const up = me.upgrade_status;
+    const stepUp = '<div class="card" style="margin-top:16px"><div class="card-h"><div><div class="card-t">Your status</div>'
+      + '<div class="card-s">Change it when you move up. You are a ' + esc(me.rank || 'Senior Manager') + ' now.</div></div></div>'
+      + '<div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">'
+      + '<div class="field" style="margin:0;flex:1;min-width:180px"><label for="my-rank">Senior Manager, Team Leader or Executive Manager</label>'
+      + '<select class="select" id="my-rank">' + RANKS.map(r => '<option' + (me.rank === r ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></div>'
+      + '<button class="btn btn-a" data-act="save-rank">' + ico('check', 15) + 'Save</button></div>'
+      + '<div style="border-top:1px solid #edf0f7;margin-top:16px;padding-top:14px">'
+      + '<div class="card-t" style="font-size:14px">Become a Director</div>'
+      + (up === 'pending'
+        ? note('info', 'clock', '<b>Waiting.</b> A Director of your zone has to accept you. You stay as you are until they do.')
+          + '<div style="height:10px"></div><button class="btn btn-g" data-act="cancel-director">Cancel my request</button>'
+        : (up === 'declined' ? note('warn', 'alert', esc(me.upgrade_note || 'A Director turned your last request down.') + ' You can ask again.') + '<div style="height:10px"></div>'
+          : '<div class="card-s" style="margin-bottom:10px">A Director of your zone has to accept you before you become one.</div>')
+        + '<button class="btn btn-a" data-act="apply-director">' + ico('crown', 15) + 'Ask to become a Director</button>')
+      + '</div></div>';
     return {
       title: 'Dashboard', crumbs: esc((me.office || {}).name || '') + ' · ' + esc((me.center || {}).name || ''),
       html: '<div class="card"><div class="card-h"><div><div class="card-t">Wednesday check-in</div>'
@@ -2137,8 +2168,8 @@
 
   async function membersView() {
     const off = (A.store.me && A.store.me.office) || null;
-    if (!off) return { title: 'Senior managers', html: empty('building', 'No office', 'This page belongs to an office.') };
-    if (!A.feature('members')) return { title: 'Senior managers', html: empty('lock', 'Not open yet', 'Member accounts have not been switched on.') };
+    if (!off) return { title: 'Senior managers & team leaders', html: empty('building', 'No office', 'This page belongs to an office.') };
+    if (!A.feature('members')) return { title: 'Senior managers & team leaders', html: empty('lock', 'Not open yet', 'Member accounts have not been switched on.') };
     const owner = A.isOwner();
     const [code, roster, names, asks] = await Promise.all([
       owner ? A.member.joinCode(off.id) : '', A.member.roster(off.id), owner ? A.member.names(off.id) : [],
@@ -2151,7 +2182,7 @@
       return tag(c('present') + ' on time', 't-ok') + ' ' + tag(c('late') + ' late', 't-warn') + ' ' + tag(c('absent') + ' absent', 't-mute');
     };
     return {
-      title: 'Senior managers', crumbs: esc(off.name),
+      title: 'Senior managers & team leaders', crumbs: esc(off.name),
       html: (asks.length ? '<div class="card" style="margin-bottom:16px"><div class="card-h"><div><div class="card-t">Waiting for you · ' + asks.length + '</div>'
         + '<div class="card-s">They signed up and picked your office. Accept the ones who are on your team.</div></div></div>'
         + table([{ label: 'Name' }, { label: 'Rank' }, { label: 'Sponsor' }, { label: '' }],
@@ -2167,7 +2198,7 @@
         + '<button class="btn btn-a" data-act="copy" data-v="' + esc(url) + '">' + ico('copy', 14) + 'Copy link</button>'
         + '<button class="btn" data-act="join-regen">' + ico('refresh', 14) + 'New link</button></div>'
         + '<div class="hint" style="margin-top:8px">A new link stops the old one working. People already in stay in.</div></div>' : '')
-        + '<div class="card"' + (owner ? ' style="margin-top:16px"' : '') + '><div class="card-h"><div><div class="card-t">Senior managers in this office</div>'
+        + '<div class="card"' + (owner ? ' style="margin-top:16px"' : '') + '><div class="card-h"><div><div class="card-t">Senior managers and team leaders in this office</div>'
         + '<div class="card-s">' + roster.length + ' signed in. Attendance is the last 12 Wednesdays.</div></div></div>'
         + table([{ label: 'Name' }, { label: 'Rank' }, { label: 'Attendance' }, { label: 'Following up', num: true }, { label: '' }],
           roster.map(m => '<tr><td class="nm">' + esc(m.name) + '<div class="sub">' + esc(m.phone || '') + (m.sponsor ? ' · Sponsor: ' + esc(m.sponsor) : '') + '</div></td>'

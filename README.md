@@ -96,6 +96,15 @@ Paste the whole of it into the Supabase SQL editor and press Run. It is safe to 
 Part 10 schedules the reminders, and needs your `CRON_SECRET` in place of
 `PUT-YOUR-CRON-SECRET-HERE` (the copy kept on the owner's computer already has it).
 
+## Status, and becoming a Director
+
+Everybody who joins an office is a **Senior Manager**, a **Team Leader** or an **Executive Manager**.
+They change their own status from their dashboard (*Your status*). Asking to become a **Director** is
+a request, and a Director of their zone (or a Director who looks after every zone, or the Super
+Admin) has to accept it from their own dashboard. Until then nothing changes for the person.
+Signing up directly as a Director (front page, or the Director rank on an office link) is still
+instant.
+
 ## Everybody checks in
 
 Every Wednesday, from 1:00pm, Senior Managers, offices and Directors check in to the Senior Manager

@@ -203,7 +203,7 @@ begin
     into v_names
     from distributors d
    where d.office_id = v_off.id and d.active
-     and d.status::text in ('Senior Manager', 'Executive Manager')
+     and d.status::text in ('Senior Manager', 'Team Leader', 'Executive Manager')
      and not exists (select 1 from profiles p where p.distributor_id = d.id);
   return jsonb_build_object('ok', true, 'office', v_off.name,
     'zone', (select name from centers where id = v_off.center_id), 'names', v_names);
@@ -222,8 +222,8 @@ begin
   select * into v_me from profiles where id = auth.uid();
   if v_me.id is null then raise exception 'Sign in first.'; end if;
   if v_me.role::text <> 'pending' then raise exception 'This account already has a role.'; end if;
-  if p_rank not in ('Senior Manager', 'Executive Manager') then
-    raise exception 'Pick Senior Manager or Executive Manager.';
+  if p_rank not in ('Senior Manager', 'Team Leader', 'Executive Manager') then
+    raise exception 'Pick Senior Manager, Team Leader or Executive Manager.';
   end if;
   if coalesce(trim(p_name), '') = '' then raise exception 'Your name is needed.'; end if;
   select o.* into v_off from offices o join office_join_codes c on c.office_id = o.id

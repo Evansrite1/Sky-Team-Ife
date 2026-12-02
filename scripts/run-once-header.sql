@@ -1,0 +1,29 @@
+-- =====================================================================
+-- Sky Team Ife - RUN THIS ONCE
+--
+-- ONE file. Paste the WHOLE thing into the Supabase SQL editor and press
+-- Run. It is safe to run again whenever you like, and safe if you already
+-- ran any of the older files.
+--
+-- It sets up, in order:
+--   1  Member accounts, each office's own link, the Wednesday check-in
+--   2  Sponsor name on sign-up
+--   3  One training only: the Wednesday Senior Manager Training
+--   4  Directors check in
+--   5  Directors see the members in their zone
+--   6  Check-in closing time (6:00pm, or later on an extended day)
+--   7  No approvals. Senior managers work inside their office
+--   8  A Senior Manager signs up and picks an office, and that office
+--      accepts. Also a security fix: accounts with no office could
+--      manage other people's offices through an unchecked comparison
+--   9  The office login checks in too (with the zone's code)
+--  10  Team Leader rank. Senior managers and team leaders change their own
+--      status; becoming a Director needs a Director of their zone to accept
+--  11  Reminders: pushes before the 2:45pm meeting, and for weekly
+--      reports (needs pg_cron and pg_net, see PART 11)
+--
+-- Already done on your database before this: supabase/schema.sql and the
+-- older dated files (2026-08 to 2026-10). They are not repeated here.
+-- =====================================================================
+
+

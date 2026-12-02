@@ -42,8 +42,8 @@ begin
   if v_me.role::text <> 'pending' then raise exception 'This account is already in.'; end if;
   if coalesce(trim(p_name), '') = '' then raise exception 'Your name is needed.'; end if;
   if coalesce(trim(p_phone), '') = '' then raise exception 'Please give a phone number.'; end if;
-  if p_rank not in ('Senior Manager', 'Executive Manager') then
-    raise exception 'Pick Senior Manager or Executive Manager. Anyone below that is added by their office as a distributor.';
+  if p_rank not in ('Senior Manager', 'Team Leader', 'Executive Manager') then
+    raise exception 'Pick Senior Manager, Team Leader or Executive Manager. Anyone below that is added by their office as a distributor.';
   end if;
   select * into v_off from offices where id = p_office and active;
   if v_off.id is null then raise exception 'Pick the office you belong to.'; end if;

@@ -17,15 +17,18 @@
 --      accepts. Also a security fix: accounts with no office could
 --      manage other people's offices through an unchecked comparison
 --   9  The office login checks in too (with the zone's code)
---  10  Reminders: pushes before the 2:45pm meeting, and for weekly
---      reports (needs pg_cron and pg_net, see PART 10)
+--  10  Team Leader rank. Senior managers and team leaders change their own
+--      status; becoming a Director needs a Director of their zone to accept
+--  11  Reminders: pushes before the 2:45pm meeting, and for weekly
+--      reports (needs pg_cron and pg_net, see PART 11)
 --
 -- Already done on your database before this: supabase/schema.sql and the
 -- older dated files (2026-08 to 2026-10). They are not repeated here.
 -- =====================================================================
 
 
--- ##### PART 1 of 10: Member accounts, office links, Wednesday check-in (2026-11-members.sql) #####
+
+-- ##### PART 1 of 11: Member accounts, office links, Wednesday check-in (2026-11-members.sql) #####
 -- =====================================================================
 -- Sky Team Ife - member accounts and the Wednesday check-in
 --
@@ -231,7 +234,7 @@ begin
     into v_names
     from distributors d
    where d.office_id = v_off.id and d.active
-     and d.status::text in ('Senior Manager', 'Executive Manager')
+     and d.status::text in ('Senior Manager', 'Team Leader', 'Executive Manager')
      and not exists (select 1 from profiles p where p.distributor_id = d.id);
   return jsonb_build_object('ok', true, 'office', v_off.name,
     'zone', (select name from centers where id = v_off.center_id), 'names', v_names);
@@ -250,8 +253,8 @@ begin
   select * into v_me from profiles where id = auth.uid();
   if v_me.id is null then raise exception 'Sign in first.'; end if;
   if v_me.role::text <> 'pending' then raise exception 'This account already has a role.'; end if;
-  if p_rank not in ('Senior Manager', 'Executive Manager') then
-    raise exception 'Pick Senior Manager or Executive Manager.';
+  if p_rank not in ('Senior Manager', 'Team Leader', 'Executive Manager') then
+    raise exception 'Pick Senior Manager, Team Leader or Executive Manager.';
   end if;
   if coalesce(trim(p_name), '') = '' then raise exception 'Your name is needed.'; end if;
   select o.* into v_off from offices o join office_join_codes c on c.office_id = o.id
@@ -392,7 +395,7 @@ end $$;
 
 commit;
 
--- ##### PART 2 of 10: Sponsor name on sign-up (2026-11-members-2.sql) #####
+-- ##### PART 2 of 11: Sponsor name on sign-up (2026-11-members-2.sql) #####
 -- =====================================================================
 -- Sky Team Ife - members, part 2: the sponsor's name
 --
@@ -422,8 +425,8 @@ begin
   select * into v_me from profiles where id = auth.uid();
   if v_me.id is null then raise exception 'Sign in first.'; end if;
   if v_me.role::text <> 'pending' then raise exception 'This account already has a role.'; end if;
-  if p_rank not in ('Senior Manager', 'Executive Manager') then
-    raise exception 'Pick Senior Manager or Executive Manager.';
+  if p_rank not in ('Senior Manager', 'Team Leader', 'Executive Manager') then
+    raise exception 'Pick Senior Manager, Team Leader or Executive Manager.';
   end if;
   if coalesce(trim(p_name), '') = '' then raise exception 'Your name is needed.'; end if;
   select o.* into v_off from offices o join office_join_codes c on c.office_id = o.id
@@ -477,7 +480,7 @@ end $$;
 
 commit;
 
--- ##### PART 3 of 10: One training: the Wednesday Senior Manager Training (2026-11-one-training.sql) #####
+-- ##### PART 3 of 11: One training: the Wednesday Senior Manager Training (2026-11-one-training.sql) #####
 -- =====================================================================
 -- Sky Team Ife - one training only: the Wednesday Senior Manager Training
 --
@@ -534,7 +537,7 @@ end $$;
 
 commit;
 
--- ##### PART 4 of 10: Directors check in (2026-11-directors.sql) #####
+-- ##### PART 4 of 11: Directors check in (2026-11-directors.sql) #####
 -- =====================================================================
 -- Sky Team Ife - Directors check in, and members can apply to become one
 --
@@ -661,7 +664,7 @@ end $$;
 
 commit;
 
--- ##### PART 5 of 10: Directors see members in their zone (2026-11-zone-members.sql) #####
+-- ##### PART 5 of 11: Directors see members in their zone (2026-11-zone-members.sql) #####
 -- =====================================================================
 -- Sky Team Ife - Directors see the members in their zone
 --
@@ -693,7 +696,7 @@ end $$;
 
 commit;
 
--- ##### PART 6 of 10: Check-in closing time (6:00pm, or later on an extended day) (2026-11-extend-today.sql) #####
+-- ##### PART 6 of 11: Check-in closing time (6:00pm, or later on an extended day) (2026-11-extend-today.sql) #####
 -- =====================================================================
 -- Sky Team Ife - keep check-in open until 8:00pm, for TODAY ONLY
 --
@@ -807,7 +810,7 @@ end $$;
 
 commit;
 
--- ##### PART 7 of 10: No approvals; senior managers work inside their office (2026-11-office-managers.sql) #####
+-- ##### PART 7 of 11: No approvals; senior managers work inside their office (2026-11-office-managers.sql) #####
 -- =====================================================================
 -- Sky Team Ife - no approvals, and senior managers share their office
 --
@@ -1029,8 +1032,8 @@ begin
   select * into v_me from profiles where id = auth.uid();
   if v_me.id is null then raise exception 'Sign in first.'; end if;
   if v_me.role::text <> 'pending' then raise exception 'This account is already in.'; end if;
-  if p_rank not in ('Senior Manager', 'Executive Manager', 'Director', 'Emerald Director') then
-    raise exception 'This link is for Senior Managers and above. If you are below Senior Manager, ask your office to add you to its distributor list.';
+  if p_rank not in ('Senior Manager', 'Team Leader', 'Executive Manager', 'Director', 'Emerald Director') then
+    raise exception 'This link is for Senior Managers, Team Leaders and above. If you are below Senior Manager, ask your office to add you to its distributor list.';
   end if;
   if coalesce(trim(p_name), '') = '' then raise exception 'Your name is needed.'; end if;
   select o.* into v_off from offices o join office_join_codes c on c.office_id = o.id
@@ -1140,7 +1143,7 @@ on conflict (key) do update set value = 'true';
 
 commit;
 
--- ##### PART 8 of 10: Senior Manager signs up, picks an office; the office accepts. Security fix (2026-11-manager-signup.sql) #####
+-- ##### PART 8 of 11: Senior Manager signs up, picks an office; the office accepts. Security fix (2026-11-manager-signup.sql) #####
 -- =====================================================================
 -- Sky Team Ife - a Senior Manager can sign up and pick an office
 --
@@ -1185,8 +1188,8 @@ begin
   if v_me.role::text <> 'pending' then raise exception 'This account is already in.'; end if;
   if coalesce(trim(p_name), '') = '' then raise exception 'Your name is needed.'; end if;
   if coalesce(trim(p_phone), '') = '' then raise exception 'Please give a phone number.'; end if;
-  if p_rank not in ('Senior Manager', 'Executive Manager') then
-    raise exception 'Pick Senior Manager or Executive Manager. Anyone below that is added by their office as a distributor.';
+  if p_rank not in ('Senior Manager', 'Team Leader', 'Executive Manager') then
+    raise exception 'Pick Senior Manager, Team Leader or Executive Manager. Anyone below that is added by their office as a distributor.';
   end if;
   select * into v_off from offices where id = p_office and active;
   if v_off.id is null then raise exception 'Pick the office you belong to.'; end if;
@@ -1342,7 +1345,7 @@ end $$;
 
 commit;
 
--- ##### PART 9 of 10: The office login checks in too (2026-11-office-checkin.sql) #####
+-- ##### PART 9 of 11: The office login checks in too (2026-11-office-checkin.sql) #####
 -- =====================================================================
 -- Sky Team Ife - everybody checks in to the Senior Manager Training
 --
@@ -1422,7 +1425,141 @@ end $$;
 
 commit;
 
--- ##### PART 10 of 10: reminders #####
+-- ##### PART 10 of 11: Team Leader rank, change your own status, Director requests need a Director of the zone (2026-12-ranks.sql) #####
+-- =====================================================================
+-- Sky Team Ife - Senior Managers and Team Leaders change their own status;
+-- becoming a Director needs a Director in their zone to say yes
+--
+-- * Everybody who signs up under an office is a Senior Manager, a Team
+--   Leader or an Executive Manager. "Team Leader" is a new rank.
+-- * They change their own status from their dashboard (set_my_rank).
+-- * Asking to become a Director sends a request. A Director of THEIR zone
+--   (or a Director who looks after every zone, or the Super Admin) accepts
+--   or declines it. Nothing changes until then.
+--
+-- Run after the earlier parts (it is part of RUN-THIS-ONCE.sql).
+-- Safe to run twice.
+-- =====================================================================
+
+-- A new enum value has to be committed before anything can use it, so it
+-- sits on its own, outside the transaction below.
+alter type distributor_status add value if not exists 'Team Leader';
+
+begin;
+
+alter table profiles add column if not exists upgrade_note text not null default '';
+
+-- ---------------------------------------------------------------------
+-- Change your own status
+-- ---------------------------------------------------------------------
+create or replace function set_my_rank(p_rank text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_me profiles%rowtype;
+begin
+  select * into v_me from profiles where id = auth.uid();
+  if v_me.id is null or v_me.role::text <> 'member' then
+    return jsonb_build_object('ok', false, 'error', 'Only a Senior Manager, Team Leader or Executive Manager can change this.');
+  end if;
+  if p_rank not in ('Senior Manager', 'Team Leader', 'Executive Manager') then
+    return jsonb_build_object('ok', false, 'error', 'Pick Senior Manager, Team Leader or Executive Manager. To become a Director, ask for it.');
+  end if;
+  perform set_config('sti.member_join', '1', true);
+  update profiles set rank = p_rank where id = auth.uid();
+  if v_me.distributor_id is not null then
+    update distributors set status = p_rank::distributor_status where id = v_me.distributor_id;
+  end if;
+  return jsonb_build_object('ok', true, 'rank', p_rank);
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Ask to become a Director. A request only; a Director decides.
+-- ---------------------------------------------------------------------
+create or replace function apply_director()
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_me profiles%rowtype;
+begin
+  select * into v_me from profiles where id = auth.uid();
+  if v_me.id is null or v_me.role::text <> 'member' then
+    return jsonb_build_object('ok', false, 'error', 'Only members can ask for this.');
+  end if;
+  if v_me.upgrade_status = 'pending' then
+    return jsonb_build_object('ok', true, 'already', true);
+  end if;
+  perform set_config('sti.member_join', '1', true);
+  update profiles set upgrade_status = 'pending', upgrade_at = now(), upgrade_note = '' where id = auth.uid();
+  return jsonb_build_object('ok', true, 'pending', true);
+end $$;
+
+create or replace function cancel_director_request()
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if my_role()::text <> 'member' then
+    return jsonb_build_object('ok', false, 'error', 'Only members can do this.');
+  end if;
+  perform set_config('sti.member_join', '1', true);
+  update profiles set upgrade_status = 'none' where id = auth.uid() and upgrade_status = 'pending';
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- ---------------------------------------------------------------------
+-- Who may decide: the Super Admin, a Director of the same zone, or a
+-- Director who looks after every zone (no zone of their own).
+-- ---------------------------------------------------------------------
+create or replace function can_decide_director(p_center uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce(
+    my_role()::text = 'super_admin'
+    or (my_role()::text = 'platform_admin' and (my_center() is null or my_center() = p_center)),
+    false);
+$$;
+
+create or replace function review_director_application(p_user uuid, p_approve boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_p profiles%rowtype;
+begin
+  select * into v_p from profiles where id = p_user;
+  if v_p.id is null or v_p.role::text <> 'member' or v_p.upgrade_status <> 'pending' then
+    return jsonb_build_object('ok', false, 'error', 'There is no waiting request from this person.');
+  end if;
+  if not can_decide_director(v_p.center_id) then
+    return jsonb_build_object('ok', false, 'error', 'Only a Director of their zone can decide this.');
+  end if;
+  perform set_config('sti.member_join', '1', true);
+  if p_approve then
+    if v_p.distributor_id is not null then
+      update distributors set status = 'Director' where id = v_p.distributor_id;
+    end if;
+    update profiles
+       set role = 'platform_admin'::user_role, member_office_id = null, rank = null,
+           distributor_id = null, upgrade_status = 'approved', upgrade_note = ''
+     where id = p_user;
+  else
+    update profiles set upgrade_status = 'declined', upgrade_note = 'A Director turned this request down.' where id = p_user;
+  end if;
+  return jsonb_build_object('ok', true, 'approved', p_approve);
+end $$;
+
+-- The requests a Director (or the Super Admin) is allowed to decide.
+create or replace function director_requests()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if my_role()::text not in ('super_admin', 'platform_admin') then
+    raise exception 'Not allowed.';
+  end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id', p.id, 'name', p.full_name, 'phone', p.phone, 'rank', p.rank,
+      'office', (select o.name from offices o where o.id = p.member_office_id),
+      'zone', (select c.name from centers c where c.id = p.center_id),
+      'at', p.upgrade_at) order by p.upgrade_at)
+    from profiles p
+    where p.role::text = 'member' and p.upgrade_status = 'pending'
+      and can_decide_director(p.center_id)), '[]'::jsonb);
+end $$;
+
+commit;
+
+-- ##### PART 11 of 11: reminders #####
 -- =====================================================================
 -- Wednesday, all before the 2:45pm meeting (Lagos is UTC+1):
 --   1:00pm  check-in opens: Directors get the code, Senior Managers a nudge
@@ -1445,7 +1582,7 @@ declare
   v_job    record;
 begin
   if v_secret = 'PUT-YOUR-CRON-SECRET-HERE' then
-    raise notice 'Reminders NOT scheduled: put your CRON_SECRET into PART 10 and run the file again.';
+    raise notice 'Reminders NOT scheduled: put your CRON_SECRET into PART 11 and run the file again.';
     return;
   end if;
 

@@ -660,6 +660,10 @@
     names: (officeId) => rpc('office_people_names', { p_office: officeId || null }),
     remove: (id) => rpc('remove_member', { p_member: id }),
     leave: () => rpc('leave_office'),
+    setRank: (rank) => rpc('set_my_rank', { p_rank: rank }),
+    cancelDirector: () => rpc('cancel_director_request'),
+    /* The Director requests this person is allowed to decide (their zone). */
+    directorRequests: () => rpc('director_requests'),
     /* A Senior Manager picks an office; that office's login decides. */
     requestManager: (d) => rpc('request_manager', { p_name: d.name, p_phone: d.phone, p_rank: d.rank, p_office: d.office, p_sponsor: d.sponsor || '' }),
     requests: (officeId) => rpc('office_requests', { p_office: officeId || null }),
