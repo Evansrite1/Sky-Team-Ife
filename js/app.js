@@ -1922,6 +1922,29 @@
     try { await A.member.people.stage(el.dataset.id, el.dataset.v); route(); }
     catch (err) { busy(el, false); toast(err.message, 'no'); }
   };
+  /* ----------------------------------------------------- to-do list */
+  ACT['todo-add'] = async (el) => {
+    const t = (val('#todo-new') || '').trim();
+    if (!t) return toast('Type the task first.', 'no');
+    busy(el, true, '…');
+    try { await A.member.todos.add(t); route(); }
+    catch (err) { busy(el, false); toast(err.message, 'no'); }
+  };
+  ACT['todo-toggle'] = async (el) => {
+    busy(el, true, '…');
+    try { await A.member.todos.toggle(el.dataset.id, el.dataset.v === '1'); route(); }
+    catch (err) { busy(el, false); toast(err.message, 'no'); }
+  };
+  ACT['todo-del'] = async (el) => {
+    busy(el, true, '…');
+    try { await A.member.todos.remove(el.dataset.id); route(); }
+    catch (err) { busy(el, false); toast(err.message, 'no'); }
+  };
+  ACT['todo-clear'] = async (el) => {
+    busy(el, true, '…');
+    try { await A.member.todos.clearDone(); route(); }
+    catch (err) { busy(el, false); toast(err.message, 'no'); }
+  };
   ACT['person-del'] = (el) => {
     state.pendingPerson = el.dataset.id;
     U.confirmDialog('Remove them from your list?', 'They are deleted from your list for good.', 'Remove', 'person-del-yes', true);

@@ -28,7 +28,7 @@
 
 
 
--- ##### PART 1 of 11: Member accounts, office links, Wednesday check-in (2026-11-members.sql) #####
+-- ##### PART 1 of 12: Member accounts, office links, Wednesday check-in (2026-11-members.sql) #####
 -- =====================================================================
 -- Sky Team Ife - member accounts and the Wednesday check-in
 --
@@ -395,7 +395,7 @@ end $$;
 
 commit;
 
--- ##### PART 2 of 11: Sponsor name on sign-up (2026-11-members-2.sql) #####
+-- ##### PART 2 of 12: Sponsor name on sign-up (2026-11-members-2.sql) #####
 -- =====================================================================
 -- Sky Team Ife - members, part 2: the sponsor's name
 --
@@ -480,7 +480,7 @@ end $$;
 
 commit;
 
--- ##### PART 3 of 11: One training: the Wednesday Senior Manager Training (2026-11-one-training.sql) #####
+-- ##### PART 3 of 12: One training: the Wednesday Senior Manager Training (2026-11-one-training.sql) #####
 -- =====================================================================
 -- Sky Team Ife - one training only: the Wednesday Senior Manager Training
 --
@@ -537,7 +537,7 @@ end $$;
 
 commit;
 
--- ##### PART 4 of 11: Directors check in (2026-11-directors.sql) #####
+-- ##### PART 4 of 12: Directors check in (2026-11-directors.sql) #####
 -- =====================================================================
 -- Sky Team Ife - Directors check in, and members can apply to become one
 --
@@ -664,7 +664,7 @@ end $$;
 
 commit;
 
--- ##### PART 5 of 11: Directors see members in their zone (2026-11-zone-members.sql) #####
+-- ##### PART 5 of 12: Directors see members in their zone (2026-11-zone-members.sql) #####
 -- =====================================================================
 -- Sky Team Ife - Directors see the members in their zone
 --
@@ -696,7 +696,7 @@ end $$;
 
 commit;
 
--- ##### PART 6 of 11: Check-in closing time (6:00pm, or later on an extended day) (2026-11-extend-today.sql) #####
+-- ##### PART 6 of 12: Check-in closing time (6:00pm, or later on an extended day) (2026-11-extend-today.sql) #####
 -- =====================================================================
 -- Sky Team Ife - keep check-in open until 8:00pm, for TODAY ONLY
 --
@@ -810,7 +810,7 @@ end $$;
 
 commit;
 
--- ##### PART 7 of 11: No approvals; senior managers work inside their office (2026-11-office-managers.sql) #####
+-- ##### PART 7 of 12: No approvals; senior managers work inside their office (2026-11-office-managers.sql) #####
 -- =====================================================================
 -- Sky Team Ife - no approvals, and senior managers share their office
 --
@@ -1143,7 +1143,7 @@ on conflict (key) do update set value = 'true';
 
 commit;
 
--- ##### PART 8 of 11: Senior Manager signs up, picks an office; the office accepts. Security fix (2026-11-manager-signup.sql) #####
+-- ##### PART 8 of 12: Senior Manager signs up, picks an office; the office accepts. Security fix (2026-11-manager-signup.sql) #####
 -- =====================================================================
 -- Sky Team Ife - a Senior Manager can sign up and pick an office
 --
@@ -1345,7 +1345,7 @@ end $$;
 
 commit;
 
--- ##### PART 9 of 11: The office login checks in too (2026-11-office-checkin.sql) #####
+-- ##### PART 9 of 12: The office login checks in too (2026-11-office-checkin.sql) #####
 -- =====================================================================
 -- Sky Team Ife - everybody checks in to the Senior Manager Training
 --
@@ -1425,7 +1425,7 @@ end $$;
 
 commit;
 
--- ##### PART 10 of 11: Team Leader rank, change your own status, Director requests need a Director of the zone (2026-12-ranks.sql) #####
+-- ##### PART 10 of 12: Team Leader rank, change your own status, Director requests need a Director of the zone (2026-12-ranks.sql) #####
 -- =====================================================================
 -- Sky Team Ife - Senior Managers and Team Leaders change their own status;
 -- becoming a Director needs a Director in their zone to say yes
@@ -1559,7 +1559,32 @@ end $$;
 
 commit;
 
--- ##### PART 11 of 11: reminders #####
+-- ##### PART 11 of 12: A to-do list for everyone (2026-12-todos.sql) #####
+-- =====================================================================
+-- Sky Team Ife - a to-do list for everyone
+--
+-- Every signed-in person has their own list on their dashboard. Only the
+-- owner can see or change their items. Safe to run twice.
+-- =====================================================================
+begin;
+
+create table if not exists todos (
+  id         uuid primary key default gen_random_uuid(),
+  owner_id   uuid not null default auth.uid() references profiles(id) on delete cascade,
+  text       text not null check (length(trim(text)) between 1 and 300),
+  done       boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists todos_owner_idx on todos(owner_id, done, created_at desc);
+
+alter table todos enable row level security;
+drop policy if exists todos_own on todos;
+create policy todos_own on todos for all to authenticated
+  using (owner_id = auth.uid()) with check (owner_id = auth.uid());
+
+commit;
+
+-- ##### PART 12 of 12: reminders #####
 -- =====================================================================
 -- Wednesday, all before the 2:45pm meeting (Lagos is UTC+1):
 --   1:00pm  check-in opens: Directors get the code, Senior Managers a nudge

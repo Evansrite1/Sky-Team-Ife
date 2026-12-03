@@ -16,6 +16,7 @@ PARTS = [
     ('2026-11-manager-signup.sql', 'Senior Manager signs up, picks an office; the office accepts. Security fix'),
     ('2026-11-office-checkin.sql', 'The office login checks in too'),
     ('2026-12-ranks.sql', 'Team Leader rank, change your own status, Director requests need a Director of the zone'),
+    ('2026-12-todos.sql', 'A to-do list for everyone'),
 ]
 N = len(PARTS) + 1          # the reminders part is the last
 

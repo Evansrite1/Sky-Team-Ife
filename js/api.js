@@ -686,6 +686,14 @@
         .select('scanned_at,late,distributors(full_name,status),events!inner(center_id,week_start,type)')
         .eq('status', 'accepted').eq('events.week_start', thu).eq('events.type', 'SM').order('scanned_at'));
     },
+    /* Everyone's own to-do list. Row-level security keeps it private. */
+    todos: {
+      async list() { return rows(await sb.from('todos').select('*').order('done').order('created_at', { ascending: false })); },
+      async add(text) { return guard(await sb.from('todos').insert({ text: String(text).trim() }).select().single()); },
+      async toggle(id, done) { return guard(await sb.from('todos').update({ done }).eq('id', id).select().single()); },
+      async remove(id) { guard(await sb.from('todos').delete().eq('id', id)); },
+      async clearDone() { guard(await sb.from('todos').delete().eq('done', true)); }
+    },
     people: {
       async list() { return rows(await sb.from('member_people').select('*').order('created_at', { ascending: false })); },
       async add(p) {

@@ -2254,6 +2254,27 @@
     };
   }
 
+  /* A to-do list on everyone's dashboard. Private to the person. */
+  async function todoCard() {
+    let list = [];
+    try { list = await A.member.todos.list(); } catch (e) { return ''; }
+    const open = list.filter(t => !t.done).length;
+    const doneN = list.length - open;
+    return '<div class="card" style="margin-bottom:16px"><div class="card-h"><div><div class="card-t">My to-do list' + (open ? ' · ' + open : '') + '</div>'
+      + '<div class="card-s">Only you can see this.</div></div>'
+      + (doneN ? '<button class="btn btn-sm btn-g" data-act="todo-clear">Clear done</button>' : '') + '</div>'
+      + '<div class="row" style="gap:8px;margin-bottom:10px"><input class="input" id="todo-new" maxlength="300" placeholder="Add something to do" style="flex:1">'
+      + '<button class="btn btn-a" data-act="todo-add">Add</button></div>'
+      + (list.length ? list.map(t =>
+          '<div class="row" style="gap:10px;align-items:center;padding:8px 0;border-top:1px solid #edf0f7">'
+          + '<button class="btn btn-sm ' + (t.done ? 'btn-a' : 'btn-g') + '" data-act="todo-toggle" data-id="' + t.id + '" data-v="' + (t.done ? '0' : '1')
+          + '" aria-label="' + (t.done ? 'Mark not done' : 'Mark done') + '">' + ico('check', 13) + '</button>'
+          + '<div style="flex:1;' + (t.done ? 'text-decoration:line-through;color:var(--muted)' : '') + '">' + esc(t.text) + '</div>'
+          + '<button class="btn btn-sm btn-g" data-act="todo-del" data-id="' + t.id + '" aria-label="Delete">' + ico('trash', 14) + '</button></div>').join('')
+        : '<div class="card-s">Nothing yet. Add your first task above.</div>')
+      + '</div>';
+  }
+
   window.VIEWS = {
     guide,
     /* A Director's dashboard is the same page a Super Admin gets - every
@@ -2273,6 +2294,7 @@
       if (A.isOwner() && A.feature('members')) {
         try { v.html = await officeCheckCard(A.store.me, U.weekStart()) + v.html; } catch (e) { /* the dashboard still loads */ }
       }
+      v.html = (await todoCard()) + v.html;
       v.html += anthemCard();
       return v;
     },
